@@ -121,7 +121,7 @@ window.REGISTRY = {
   faq: [
     ["Do we have to bring or send a gift?", "Not at all. Having you with us is what we'll remember. This page is only for the friends and family who asked what we'd like."],
     ["How do I pay?", "On your phone, copy our UPI ID, open GPay, PhonePe, Paytm or your bank's app, and choose Pay to UPI ID. On a laptop, scan the QR code with your phone."],
-    ["How will you know it was from me?", "After paying, come back to the page and tap I've paid. Add your name and a note if you like. We match it with our bank app, and then the total updates."],
+    ["How will you know it was from me?", "After paying, come back to the page and tap I've paid. Add your name and a note if you like. That's how we know who to thank."],
     ["Can a few of us share one gift?", "Yes. Tap Share with friends on any gift and put in whatever you like. It comes off the list once it's fully covered."],
     ["I'd rather buy the gift myself.", "Tap I'll buy and bring it. We'll take it off the list so nobody else buys the same thing."],
     ["Will others see how much I gave?", "No. Your note shows only your name and message, unless you tick the box to show the amount."],
