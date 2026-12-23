@@ -1,6 +1,6 @@
 # #Sushi · Subham & Shilpa's wedding registry
 
-A static wedding registry for 24 January 2027: a home fund, a honeymoon fund (Japan or the Masai Mara), and a gift belt. Guests pay over UPI.
+A static wedding registry for 24 January 2027: a home fund, a honeymoon fund (Japan), and a gift belt. Guests pay over UPI.
 
 ## Files
 - `index.html`: the whole site (styles, script and markup).

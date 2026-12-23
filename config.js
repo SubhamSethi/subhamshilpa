@@ -96,10 +96,10 @@ window.REGISTRY = {
     },
     honeymoon: {
       title: "The honeymoon",
-      blurb: "We haven't decided yet, but it'll be one of these two. Anything you send goes towards the trip.",
+      blurb: "Ramen, bullet trains, temples, and a sushi pilgrimage (obviously). Anything you send goes towards the trip.",
       target: 450000,
       photo: "photos/hills-wide.jpg",
-      photoCaption: "Next: your call",
+      photoCaption: "Next stop: Japan",
       options: [
         {
           id: "japan", name: "Japan", code: "KIX", color: "#E5484D",
@@ -111,18 +111,6 @@ window.REGISTRY = {
             [5101, "a conveyor-belt sushi feast"],
             [11000, "a night in a Kyoto guesthouse"],
             [21000, "the bullet train Tokyo to Kyoto, both of us"]
-          ]
-        },
-        {
-          id: "mara", name: "Masai Mara", code: "NBO", color: "#C9822B",
-          pitch: "Lions at breakfast, the great migration, and sundowners on the savanna.",
-          chips: [
-            [501, "masala chai at camp"],
-            [1101, "sundowner drinks on the savanna"],
-            [2101, "a Maasai village visit"],
-            [5101, "binoculars, hats and a lot of sunscreen"],
-            [11000, "a day's park entry for one of us"],
-            [21000, "half a hot-air balloon ride over the Mara"]
           ]
         }
       ]
