@@ -642,6 +642,7 @@ footer .names{font-size:clamp(34px,6vw,60px);margin:0 0 12px;color:var(--ink)}
 .cf-in{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:96px 22px 22px;min-width:0;background:linear-gradient(rgba(7,6,13,0),rgba(7,6,13,.72) 100px,rgba(7,6,13,.96))}
 .cf:not(.trip){background-position:center 45%}
 .cf-in small{text-shadow:0 1px 8px #000}
+.sheet.full .still *{animation:none!important}
 .cf-in small{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .cf-in b{font-family:var(--display);font-size:clamp(22px,2.6vw,28px);letter-spacing:-.03em;line-height:1.15}
 .cf-in span{color:rgba(244,241,251,.8);font-size:15px}
@@ -691,6 +692,10 @@ footer .names{font-size:clamp(34px,6vw,60px);margin:0 0 12px;color:var(--ink)}
 .vpa{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:15px}
 .vpa code{background:rgba(255,255,255,.06);padding:5px 10px;border-radius:8px;font-family:var(--mono);font-size:14px}
 .hint{font-size:13px;color:var(--muted)}
+.upi-apps{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.upi-apps .pill{justify-content:center;min-height:48px}
+.upi-apps .main{grid-column:1/-1;font-size:17px;min-height:56px}
+.hint.warn{color:var(--gold);font-weight:600}
 .pay-steps{list-style:none;counter-reset:st;margin:0;padding:0;display:grid;gap:14px;width:100%;text-align:left}
 .pay-steps li{counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;align-items:start;font-size:15px;color:var(--muted)}
 .pay-steps li::before{content:counter(st);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink);background:rgba(255,94,63,.22)}
@@ -744,7 +749,7 @@ footer .names{font-size:clamp(34px,6vw,60px);margin:0 0 12px;color:var(--ink)}
 <button class="fab pill" type="button" id="fab" data-chooser aria-label="Send a gift"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 13h18M12 9v12M12 9C9 9 7 7.5 7 6s1.3-2.5 2.7-2C11 4.5 12 9 12 9zm0 0c3 0 5-1.5 5-3s-1.3-2.5-2.7-2C13 4.5 12 9 12 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Send a gift</button>
 <canvas id="confetti"></canvas>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="config.js?v=202612233"></script>
+<script src="config.js?v=202612234"></script>
 <script src="vendor/qrcode.min.js"></script>
 <script>
 (function(){
@@ -885,8 +890,9 @@ function eventsHTML(){
 function fundProgress(f, cls){
   f=f||{raised:0,count:0,target:0}; const p=pct(f), n=f.count||0, w=f.raised>0?Math.max(1.5,p):0;
   const who = n ? ` from ${n} ${n===1?'person':'people'}` : '';
+  const unknown = C.apiUrl && !S.live;
   const pctTxt = f.raised>0 ? (p<1?'Under 1%':Math.round(p)+'%') : '0%';
-  return `<div class="prog ${cls||''}"><div class="prog-top"><span>${f.raised>0?`<b>${rs(f.raised)}</b> raised so far${who}`:'Be the first to contribute'}</span><span class="num">${pctTxt}</span></div><div class="prog-bar"><i style="width:${w.toFixed(2)}%"></i></div></div>`;
+  return `<div class="prog ${cls||''}"><div class="prog-top"><span>${f.raised>0?`<b>${rs(f.raised)}</b> raised so far${who}`:unknown?(S.loading?'Loading the total…':'Every bit helps'):'Be the first to contribute'}</span><span class="num">${unknown?'':pctTxt}</span></div><div class="prog-bar"><i style="width:${w.toFixed(2)}%"></i></div></div>`;
 }
 /* Progress block for a gift: how much of its price is covered */
 function giftProgress(g){
@@ -1271,6 +1277,17 @@ function setupNote(){
 
 /* ---------- Gift chooser: one tap from anywhere ---------- */
 function openChooser(){
+  openSheet(chooserHTML(), true);
+  if(C.apiUrl) fetchState().then(refresh); // show the latest totals, even if the page has been open a while
+}
+/* Live totals arrived while the picker was open: redraw it in place, keeping scroll and focus */
+function redrawChooser(){
+  const sh=$('sheet'), old=sh.querySelector('.ch-wrap'); if(!old || !$('scrim').classList.contains('open')) return;
+  const f=document.activeElement, sel=old.contains(f)&&f.dataset.gift?`[data-gift="${CSS.escape(f.dataset.gift)}"][data-mode="${f.dataset.mode}"]`:old.contains(f)&&f.dataset.fund?`[data-fund="${f.dataset.fund}"]`:'', y=sh.scrollTop;
+  old.outerHTML=chooserHTML(); sh.querySelector('.ch-wrap').classList.add('still'); sh.scrollTop=y;
+  const again=sel&&sh.querySelector(sel); if(again) again.focus({preventScroll:true});
+}
+function chooserHTML(){
   const open=S.gifts.filter(g=>g.remaining>0).sort((a,b)=>a.price-b.price);
   const cards=open.map(g=>{
     const t=tier(g.price), total=g.price*g.qty, canWhole=g.remaining>=g.price, gp=Math.min(100,(g.covered||0)/total*100);
@@ -1286,7 +1303,7 @@ function openChooser(){
         ${canWhole&&C.apiUrl?`<button class="cg-bring" type="button" data-gift="${esc(g.id)}" data-mode="bring">I'll buy and bring it</button>`:''}
       </div></article>`;
   }).join('');
-  openSheet(`<div class="ch-wrap">
+  return `<div class="ch-wrap">
     <div class="ch-top"><span class="eyebrow hud">Send a gift</span><h3 id="sheet-title">Pick something for our new home.</h3><p class="sub">Whatever you choose, thank you. It means a lot to us.</p></div>
     <div class="ch-cols">
     ${open.length?`<div class="ch-main"><h4 class="ch-h">From our wishlist</h4><div class="cg-grid">${cards}</div></div>`:''}
@@ -1297,7 +1314,7 @@ function openChooser(){
       <button type="button" class="cf trip" data-fund="honeymoon" style="--a:${O1.color};--b:#C9822B"><span class="cf-in"><small>Our honeymoon</small><b>Send us to ${esc(O1.name)}</b><span>${esc(O1.pitch)}</span>${fundProgress(S.funds.honeymoon,'on-card')}<em>Contribute →</em></span></button>
     </div></div>
     </div>
-  </div>`, true);
+  </div>`;
 }
 
 /* ---------- Give flow ---------- */
@@ -1334,6 +1351,7 @@ function chipsFor(){
   if(C.funds[F.id] && C.funds[F.id].chips && F.id!=='honeymoon') return C.funds[F.id].chips;
   return O1.chips;
 }
+let amtUpdate=null;
 function stepAmount(){
   const isTrip=F.kind==='fund'&&F.id==='honeymoon', isHome=F.kind==='fund'&&F.id==='home', g=F.kind==='gift'?giftOf(F.id):null, ch=chipsFor();
   const max = g ? g.remaining : 100000;
@@ -1376,7 +1394,7 @@ function stepAmount(){
   $('sheet').querySelectorAll('.amt-stops button').forEach(b=>b.onclick=()=>{ F.amount=ch[+b.dataset.i][0]; own.value=''; upd(); });
   own.oninput=function(){ const v=parseInt(this.value.replace(/\D/g,''),10); F.amount=v>0?v:0; upd(); };
   if(!ch.some(c=>c[0]===F.amount)) own.value=F.amount;
-  upd();
+  upd(); amtUpdate=()=>{ if(F) upd(); };
   $('next1').onclick=()=>{
     if(!(F.amount>0)) return $('err1').textContent='Choose or type an amount first.';
     if(F.amount>100000) return $('err1').textContent='Most UPI apps allow up to ₹1,00,000 in one payment, so you may need to send it in two parts.';
@@ -1411,6 +1429,19 @@ async function saveQR(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000); toast('QR code saved');
 }
 const PHONE = matchMedia('(hover:none) and (pointer:coarse)').matches;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1);
+/* Each app's own link. A plain upi:// link on an iPhone goes to whichever app claims it, often WhatsApp. */
+const UPI_APPS=[{id:'phonepe',name:'PhonePe',ios:'phonepe://pay',pkg:'com.phonepe.app'},{id:'gpay',name:'Google Pay',ios:'gpay://upi/pay',pkg:'com.google.android.apps.nbu.paisa.user'},{id:'paytm',name:'Paytm',ios:'paytmmp://pay',pkg:'net.one97.paytm'}];
+const APP_KEY='sushi-upi-app';
+const appLink = a => { const q=upiLink().split('?')[1]; return IOS ? `${a.ios}?${q}` : `intent://pay?${q}#Intent;scheme=upi;package=${a.pkg};end`; };
+function appOrder(){ let last=''; try{ last=localStorage.getItem(APP_KEY)||''; }catch(e){} return [...UPI_APPS].sort((a,b)=>(b.id===last)-(a.id===last)); }
+function openedApp(a){
+  savePending(); try{ localStorage.setItem(APP_KEY,a.id); }catch(e){}
+  try{ navigator.clipboard.writeText(C.upi.vpa).catch(()=>{}); }catch(e){}
+  let left=false; const gone=()=>{ left=true; }; document.addEventListener('visibilitychange',gone,{once:true}); addEventListener('pagehide',gone,{once:true});
+  setTimeout(()=>{ document.removeEventListener('visibilitychange',gone); removeEventListener('pagehide',gone); const m=$('appmsg'); if(!m) return;
+    if(!left){ try{ localStorage.removeItem(APP_KEY); }catch(e){} m.textContent=`${a.name} didn't open. Try another app, or copy our UPI ID below.`; m.classList.add('warn'); } },2500);
+}
 async function stepPay(){
   if(F.kind==='gift' && C.apiUrl){
     openSheet(`<h3 id="sheet-title">One moment…</h3><p class="sub">Checking this hasn't just been gifted.</p>`);
@@ -1430,9 +1461,12 @@ async function stepPay(){
       <li><span>Send <b>${rs(F.amount)}</b>, then come back here.</span></li></ol>`;
   const byQR=`<div class="qrbox"><div id="qr" role="img" aria-label="UPI QR code for ${rs(F.amount)}"></div><div class="hint">${PHONE?'Paying from another phone? Scan this.':'Scan this with GPay, PhonePe, Paytm or your bank\'s app.'}</div>
       ${PHONE&&F.amount<=2000?'<button class="pill sm ghost" type="button" id="saveqr">Save QR to photos</button><div class="hint">Then open it from your UPI app\'s scanner.</div>':''}</div>`;
+  const apps=PHONE?appOrder():[];
+  const byApp=PHONE?`<div class="upi-apps">${apps.map((a,i)=>`<a class="pill ${i?'ghost':'main'}" data-app="${a.id}" href="${esc(appLink(a))}">${i?a.name:'Pay with '+a.name}</a>`).join('')}</div>
+      <div class="hint" id="appmsg" role="status">If the app won't accept the payment, use our UPI ID below.</div>
+      ${IOS?'':`<a class="link" data-other href="${esc(upiLink())}">Use another UPI app</a>`}`:'';
   openSheet(`${steps(2)}<h3 id="sheet-title">Send ${rs(F.amount)} by UPI</h3><p class="sub">${esc(title())}</p>
-    <div class="paybox">${PHONE?byId+'<div class="or">or</div>'+byQR:byQR+'<div class="or">or</div>'+byId}
-      ${PHONE?`<a class="link" id="openapp" href="${esc(upiLink())}">Try opening my UPI app directly</a>`:''}
+    <div class="paybox">${PHONE?byApp+'<div class="or">or pay to our UPI ID</div>'+byId+'<div class="or">or</div>'+byQR:byQR+'<div class="or">or</div>'+byId}
       ${alt?`<div class="vpa">Not working? Use <code>${esc(alt)}</code><button class="pill sm ghost" type="button" id="cpv2">Copy</button></div>`:''}
     </div>
     <div class="row pay-foot"><button class="pill ghost" type="button" id="back2">Back</button><button class="pill grow" type="button" id="paid">I've paid</button></div>`);
@@ -1440,7 +1474,8 @@ async function stepPay(){
   $('cpv').onclick=()=>{ savePending(); copy(C.upi.vpa,'UPI ID copied'); };
   if($('cpv2')) $('cpv2').onclick=()=>{ savePending(); copy(alt,'UPI ID copied'); };
   if($('saveqr')) $('saveqr').onclick=saveQR;
-  if($('openapp')) $('openapp').addEventListener('click',savePending);
+  $('sheet').querySelectorAll('[data-app]').forEach(el=>el.addEventListener('click',()=>openedApp(apps.find(a=>a.id===el.dataset.app))));
+  $('sheet').querySelectorAll('[data-other]').forEach(el=>el.addEventListener('click',savePending));
   $('back2').onclick=()=> F.mode==='whole' ? closeSheet() : stepAmount();
   $('paid').onclick=()=>{ savePending(); C.apiUrl ? stepStamp() : success('',false); };
 }
@@ -1489,7 +1524,7 @@ function success(name, converted){
 }
 function copy(t,msg){ try{ navigator.clipboard.writeText(t).then(()=>toast(msg),()=>toast('Copy failed. Long-press to copy instead.')); }catch(e){ toast('Copy failed. Long-press to copy instead.'); } }
 const LOADED_AT=Date.now();
-function refresh(){ const ae=document.activeElement; if(ae && ae.closest && ae.closest('#noteForm')) return; const s=sig(); if(s!==lastSig){ lastSig=s; const y=window.scrollY; render(); const anchor=routed&&Date.now()-LOADED_AT<8000&&!$('scrim').classList.contains('open')?$(routed):null; if(anchor) anchor.scrollIntoView({behavior:'instant',block:'start'}); else window.scrollTo({top:y,behavior:'instant'}); } }
+function refresh(){ const ae=document.activeElement; if(ae && ae.closest && ae.closest('#noteForm')) return; const s=sig(); if(s!==lastSig){ lastSig=s; const y=window.scrollY; render(); const anchor=routed&&Date.now()-LOADED_AT<8000&&!$('scrim').classList.contains('open')?$(routed):null; if(anchor) anchor.scrollIntoView({behavior:'instant',block:'start'}); else window.scrollTo({top:y,behavior:'instant'}); redrawChooser(); if($('amtPreview') && amtUpdate) amtUpdate(); } }
 
 document.addEventListener('click',e=>{
   const ch=e.target.closest('[data-chooser]'); if(ch){ openChooser(); return; }
@@ -1565,7 +1600,7 @@ let taps=0, tapT=0;
 $('brand').addEventListener('click',e=>{ const now=Date.now(); taps = now-tapT<600 ? taps+1 : 1; tapT=now; if(taps>=5){ e.preventDefault(); taps=0; sushiRain(); } });
 
 render(); tick(); lastSig=sig(); sky(); route(true);
-if(C.apiUrl){ fetchState().then(ok=>ok?ok:new Promise(r=>setTimeout(r,2500)).then(fetchState)).then(()=>{ refresh(); if(location.hash.startsWith('#gift-')){ routed=''; route(); } askPending(); }); setInterval(()=>{ if(!$('scrim').classList.contains('open')) fetchState().then(refresh); },60000); }
+if(C.apiUrl){ fetchState().then(ok=>ok?ok:new Promise(r=>setTimeout(r,2500)).then(fetchState)).then(()=>{ refresh(); if(location.hash.startsWith('#gift-')){ routed=''; route(); } askPending(); }); setInterval(()=>{ if(!$('scrim').classList.contains('open')||$('sheet').querySelector('.ch-wrap')) fetchState().then(refresh); },60000); }
 })();
 </script>
 </body>
