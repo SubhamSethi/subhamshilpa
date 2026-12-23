@@ -650,6 +650,7 @@ footer .names{font-size:clamp(34px,6vw,60px);margin:0 0 12px;color:var(--ink)}
 @media (min-width:640px){.sheet{border-radius:28px}}
 .sheet>*{animation:none}
 @media (prefers-reduced-motion:no-preference){.sheet .field,.sheet .paybox,.sheet .done,.sheet .row,.sheet .sub{animation:fadeUp .5s var(--ease) both}.sheet .field:nth-of-type(2){animation-delay:.05s}.sheet .field:nth-of-type(3){animation-delay:.1s}.sheet .row{animation-delay:.12s}}
+.sheet:has(.pay-foot){scroll-padding-bottom:96px}
 .sheet h3{font-size:22px;padding-right:50px}
 .sheet h3:focus{outline:none}
 .sheet .sub{color:var(--muted);margin:6px 0 18px}
@@ -680,11 +681,21 @@ footer .names{font-size:clamp(34px,6vw,60px);margin:0 0 12px;color:var(--ink)}
 .paybox{background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);border-radius:22px;padding:22px;display:grid;gap:14px;justify-items:center;text-align:center}
 .paybox .big{font-family:var(--display);font-size:40px;font-weight:700;letter-spacing:-.05em;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 #qr{background:#fff;padding:10px;border-radius:16px;box-shadow:0 0 0 1px rgba(255,255,255,.2),0 0 40px -10px var(--cyan);position:relative;overflow:hidden}
-@media (prefers-reduced-motion:no-preference){#qr::after{content:"";position:absolute;left:0;right:0;height:3px;top:0;background:var(--cyan);box-shadow:0 0 14px var(--cyan);animation:qrscan 2.4s ease-in-out infinite}@keyframes qrscan{50%{top:calc(100% - 3px)}}}
 #qr img,#qr canvas{display:block;width:190px;height:190px}
 .vpa{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:15px}
 .vpa code{background:rgba(255,255,255,.06);padding:5px 10px;border-radius:8px;font-family:var(--mono);font-size:14px}
 .hint{font-size:13px;color:var(--muted)}
+.pay-steps{list-style:none;counter-reset:st;margin:0;padding:0;display:grid;gap:14px;width:100%;text-align:left}
+.pay-steps li{counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;align-items:start;font-size:15px;color:var(--muted)}
+.pay-steps li::before{content:counter(st);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink);background:rgba(255,94,63,.22)}
+.pay-steps b{color:var(--ink)}
+.copyrow{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line)}
+.copyrow code{font-family:var(--mono);font-size:15px;color:var(--ink);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.qrbox{display:grid;gap:10px;justify-items:center}
+.or{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pay-foot{position:sticky;bottom:calc(-30px - env(safe-area-inset-bottom));margin:16px -22px calc(-30px - env(safe-area-inset-bottom));padding:14px 22px calc(18px + env(safe-area-inset-bottom));background:#0F0D1C;box-shadow:0 -1px 0 var(--line);flex-wrap:nowrap}
+.ask-paid{display:grid;gap:10px}
+.ask-paid .pill{justify-content:center}
 .stickers{display:flex;gap:10px;flex-wrap:wrap}
 .stk{width:62px;height:62px;border-radius:18px;border:0;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;display:grid;place-items:center;padding:6px;transition:transform .4s var(--spring),box-shadow .2s}
 .stk:hover{transform:translateY(-3px) rotate(4deg)}
@@ -727,8 +738,8 @@ footer .names{font-size:clamp(34px,6vw,60px);margin:0 0 12px;color:var(--ink)}
 <button class="fab pill" type="button" id="fab" data-chooser aria-label="Send a gift"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 13h18M12 9v12M12 9C9 9 7 7.5 7 6s1.3-2.5 2.7-2C11 4.5 12 9 12 9zm0 0c3 0 5-1.5 5-3s-1.3-2.5-2.7-2C13 4.5 12 9 12 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Send a gift</button>
 <canvas id="confetti"></canvas>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="config.js?v=202611181751"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js?v=202612231"></script>
+<script src="vendor/qrcode.min.js"></script>
 <script>
 (function(){
 "use strict";
@@ -757,6 +768,10 @@ function applyLive(d){
   if(!d || !d.ok) return;
   (d.funds||[]).forEach(f=>{ if(S.funds[f.id]) S.funds[f.id] = { target:f.target||C.funds[f.id].target, raised:f.raised||0, count:f.count||0, byOption:f.byOption||{} }; });
   S.gifts = d.gifts||[]; S.wall = d.wall||[]; S.live = true;
+  // People and pending payments come from the wall: money counts only once it is ticked as verified in the sheet.
+  const paid = w => w.mode!=='bring';
+  Object.keys(S.funds).forEach(id=>{ const mine=S.wall.filter(w=>w.kind==='fund'&&w.item===id&&paid(w)); S.funds[id].count=mine.filter(w=>w.verified).length; S.funds[id].pending=mine.filter(w=>!w.verified).length; });
+  S.gifts.forEach(g=>{ g.pending=S.wall.filter(w=>w.kind==='gift'&&w.item===g.id&&paid(w)&&!w.verified).length; });
   if(Array.isArray(d.events) && d.events.length) C.events = d.events.filter(e=>e && e.name && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
 }
 let lastSig = '';
@@ -960,13 +975,14 @@ function fundProgress(f, cls){
   f=f||{raised:0,count:0,target:0}; const p=pct(f), n=f.count||0, w=f.raised>0?Math.max(1.5,p):0;
   const who = n ? ` from ${n} ${n===1?'person':'people'}` : '';
   const pctTxt = f.raised>0 ? (p<1?'Under 1%':Math.round(p)+'%') : '0%';
-  return `<div class="prog ${cls||''}"><div class="prog-top"><span>${f.raised>0?`<b>${rs(f.raised)}</b> raised so far${who}`:'Be the first to contribute'}</span><span class="num">${pctTxt}</span></div><div class="prog-bar"><i style="width:${w.toFixed(2)}%"></i></div></div>`;
+  const wait = f.pending ? `${f.pending} ${f.pending===1?'contribution':'contributions'} being confirmed` : '';
+  return `<div class="prog ${cls||''}"><div class="prog-top"><span>${f.raised>0?`<b>${rs(f.raised)}</b> raised so far${who}${wait?' · '+wait:''}`:wait||'Be the first to contribute'}</span><span class="num">${pctTxt}</span></div><div class="prog-bar"><i style="width:${w.toFixed(2)}%"></i></div></div>`;
 }
 /* Progress block for a gift: how much of its price is covered */
 function giftProgress(g){
   const total=g.price*g.qty, c=Math.min(total,g.covered||0), p=total?c/total*100:0;
   const who=(g.givers||[]).length?` · shared by ${esc(g.givers.slice(0,3).join(', '))}${g.givers.length>3?' and others':''}`:'';
-  return `<div class="prog gprog"><div class="prog-top"><span><b>${rs(c)}</b> of ${rs(total)}${who}</span><span class="num">${Math.round(p)}%</span></div><div class="prog-bar"><i style="width:${(c>0?Math.max(2,p):0).toFixed(2)}%"></i></div></div>`;
+  return `<div class="prog gprog"><div class="prog-top"><span><b>${rs(c)}</b> of ${rs(total)}${who}${g.pending?' · being confirmed':''}</span><span class="num">${Math.round(p)}%</span></div><div class="prog-bar"><i style="width:${(c>0?Math.max(2,p):0).toFixed(2)}%"></i></div></div>`;
 }
 /* Friendly "raised so far" line, shown only once something has come in */
 function raisedLine(f){ if(!f || !(f.raised>0)) return ''; const n=f.count||0; return `<p class="raised"><b>${rs(f.raised)}</b> raised so far${n?`, from ${n} ${n===1?'person':'people'}`:''}. Thank you!</p>`; }
@@ -1103,7 +1119,7 @@ function render(){
     <div class="ch-head rv"><span class="eyebrow hud" data-scramble>Our wishlist</span><h2>A few things for our home.</h2><p>Gift one yourself, share it with friends, or buy it and bring it along. Once something has been gifted it comes off the list, so nobody doubles up.</p></div>
     <div class="gift-grid" id="rail">${giftCards}</div>
     <div class="gift-alt rv"><span>Would you rather contribute towards something?</span><button class="pill sm ghost" type="button" data-fund="home">Our first home</button><button class="pill sm ghost" type="button" data-fund="honeymoon">The honeymoon</button></div>
-    ${giftsDone.length?`<div class="gifted rv"><h3>Already gifted, thank you</h3><ul>${giftsDone.map(g=>`<li><s>${esc(g.name)}</s> <span>from ${esc((g.givers||[]).join(', ')||'a friend')}</span></li>`).join('')}</ul></div>`:''}
+    ${giftsDone.length?`<div class="gifted rv"><h3>Already gifted, thank you</h3><ul>${giftsDone.map(g=>`<li><s>${esc(g.name)}</s> <span>from ${esc((g.givers||[]).join(', ')||'a friend')}${g.pending?' (being confirmed)':''}</span></li>`).join('')}</ul></div>`:''}
   </div></section>
 
   <section class="chapter" id="home"><div class="wrap">
@@ -1461,8 +1477,33 @@ function stepAmount(){
     stepPay();
   };
 }
-const upiNote = () => (C.couple.tag+' '+title()).slice(0,50);
-const upiLink = () => `upi://pay?pa=${encodeURIComponent(C.upi.vpa)}&pn=${encodeURIComponent(C.upi.payee)}&am=${F.amount}&cu=INR&tn=${encodeURIComponent(upiNote())}`;
+const upiNote = () => ('Sushi '+title()).replace(/[^A-Za-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().slice(0,40);
+// Keep the @ as it is and the note plain: some UPI apps reject %40 or symbols like # in these.
+const upiLink = () => `upi://pay?pa=${C.upi.vpa}&pn=${encodeURIComponent(C.upi.payee)}&am=${Number(F.amount).toFixed(2)}&cu=INR&tn=${encodeURIComponent(upiNote())}`;
+
+/* A guest leaves this page to pay, and phones often reload it. Remember what they were paying for. */
+const PENDING_KEY='sushi-pending-payment';
+function savePending(){ if(!F || !(F.amount>0)) return; try{ localStorage.setItem(PENDING_KEY,JSON.stringify({kind:F.kind,id:F.id,mode:F.mode,amount:F.amount,at:Date.now()})); }catch(e){} }
+function clearPending(){ try{ localStorage.removeItem(PENDING_KEY); }catch(e){} }
+function readPending(){ try{ const p=JSON.parse(localStorage.getItem(PENDING_KEY)||'null'); if(p && p.amount>0 && Date.now()-p.at<24*3600e3 && (p.kind==='gift'?giftOf(p.id):C.funds[p.id])) return p; }catch(e){} return null; }
+function askPending(){
+  const p=readPending(); if(!p || $('scrim').classList.contains('open')) return;
+  F={kind:p.kind,id:p.id,mode:p.mode,option:'',amount:p.amount};
+  openSheet(`<h3 id="sheet-title">Did your payment go through?</h3><p class="sub">You were sending ${rs(p.amount)} for ${esc(title())}.</p>
+    <div class="ask-paid"><button class="pill" type="button" id="pYes">Yes, I've paid</button><button class="pill ghost" type="button" id="pRetry">Not yet, show me how to pay</button><button class="cg-bring" type="button" id="pNo">I changed my mind</button></div>`);
+  $('pYes').onclick=()=>stepStamp(); $('pRetry').onclick=()=>stepPay(); $('pNo').onclick=()=>{ clearPending(); closeSheet(); };
+}
+/* QR as a picture with a white margin, so UPI apps can read it from the photo gallery */
+function qrBlob(){ return new Promise(res=>{ const src=$('qr') && $('qr').querySelector('canvas'); if(!src) return res(null);
+  const c=document.createElement('canvas'), x=c.getContext('2d'); c.width=600; c.height=700; x.fillStyle='#fff'; x.fillRect(0,0,600,700); x.imageSmoothingEnabled=false; x.drawImage(src,60,50,480,480);
+  x.fillStyle='#15131F'; x.textAlign='center'; x.font='600 38px sans-serif'; x.fillText(rs(F.amount),300,600); x.font='24px sans-serif'; x.fillText(C.upi.vpa,300,645); c.toBlob(res,'image/png'); }); }
+async function saveQR(){
+  savePending(); const blob=await qrBlob(); if(!blob) return toast('Couldn\'t save it. Please copy the UPI ID instead.');
+  const file=new File([blob],'subham-shilpa-upi.png',{type:'image/png'});
+  if(PHONE && navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file]}); return; }catch(e){ if(e && e.name==='AbortError') return; } }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000); toast('QR code saved');
+}
+const PHONE = matchMedia('(hover:none) and (pointer:coarse)').matches;
 async function stepPay(){
   if(F.kind==='gift' && C.apiUrl){
     openSheet(`<h3 id="sheet-title">One moment…</h3><p class="sub">Checking this hasn't just been gifted.</p>`);
@@ -1475,18 +1516,26 @@ async function stepPay(){
     }
     if(F.mode==='chip' && F.amount>g.remaining) F.amount=g.remaining;
   }
-  openSheet(`${steps(2)}<h3 id="sheet-title">Pay with UPI</h3><p class="sub">${esc(title())}. Once you've paid, come back here and tap the button at the bottom.</p>
-    <div class="paybox"><div class="big num">${rs(F.amount)}</div>
-      <a class="pill" style="width:100%;justify-content:center;padding:14px" href="${esc(upiLink())}">Open my UPI app</a>
-      <div class="hint">On a laptop, or if the button doesn't open anything, scan this with GPay, PhonePe, Paytm or your bank's app.</div>
-      <div id="qr" aria-label="UPI QR code"></div>
-      <div class="vpa">UPI ID <code>${esc(C.upi.vpa)}</code><button class="pill sm ghost" type="button" id="cpv">Copy</button></div>
+  const alt=C.upi.backupVpa;
+  const byId=`<ol class="pay-steps">
+      <li><span>Copy our UPI ID</span><div class="copyrow"><code>${esc(C.upi.vpa)}</code><button class="pill sm" type="button" id="cpv">Copy</button></div></li>
+      <li><span>In GPay, PhonePe, Paytm or your bank's app, choose <b>Pay to UPI ID</b> and paste it. Check that Subham's name shows up.</span></li>
+      <li><span>Send <b>${rs(F.amount)}</b>, then come back here.</span></li></ol>`;
+  const byQR=`<div class="qrbox"><div id="qr" role="img" aria-label="UPI QR code for ${rs(F.amount)}"></div><div class="hint">${PHONE?'Paying from another phone? Scan this.':'Scan this with GPay, PhonePe, Paytm or your bank\'s app.'}</div>
+      ${PHONE&&F.amount<=2000?'<button class="pill sm ghost" type="button" id="saveqr">Save QR to photos</button><div class="hint">Then open it from your UPI app\'s scanner.</div>':''}</div>`;
+  openSheet(`${steps(2)}<h3 id="sheet-title">Send ${rs(F.amount)} by UPI</h3><p class="sub">${esc(title())}</p>
+    <div class="paybox">${PHONE?byId+'<div class="or">or</div>'+byQR:byQR+'<div class="or">or</div>'+byId}
+      ${PHONE?`<a class="link" id="openapp" href="${esc(upiLink())}">Try opening my UPI app directly</a>`:''}
+      ${alt?`<div class="vpa">Not working? Use <code>${esc(alt)}</code><button class="pill sm ghost" type="button" id="cpv2">Copy</button></div>`:''}
     </div>
-    <div class="row" style="margin-top:16px"><button class="pill ghost" type="button" id="back2">Back</button><button class="pill dark grow" type="button" id="paid">Done, I've paid</button></div>`);
-  try{ new QRCode($('qr'),{text:upiLink(),width:380,height:380,colorDark:'#1D1D1F',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); }catch(e){ $('qr').textContent='The QR code didn\'t load. You can pay to the UPI ID below instead.'; }
-  $('cpv').onclick=()=>copy(C.upi.vpa,'UPI ID copied');
+    <div class="row pay-foot"><button class="pill ghost" type="button" id="back2">Back</button><button class="pill grow" type="button" id="paid">I've paid</button></div>`);
+  try{ new QRCode($('qr'),{text:upiLink(),width:380,height:380,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); }catch(e){ $('qr').textContent='The QR code didn\'t load. Please use the UPI ID.'; }
+  $('cpv').onclick=()=>{ savePending(); copy(C.upi.vpa,'UPI ID copied'); };
+  if($('cpv2')) $('cpv2').onclick=()=>{ savePending(); copy(alt,'UPI ID copied'); };
+  if($('saveqr')) $('saveqr').onclick=saveQR;
+  if($('openapp')) $('openapp').addEventListener('click',savePending);
   $('back2').onclick=()=> F.mode==='whole' ? closeSheet() : stepAmount();
-  $('paid').onclick=()=> C.apiUrl ? stepStamp() : success('',false);
+  $('paid').onclick=()=>{ savePending(); C.apiUrl ? stepStamp() : success('',false); };
 }
 function stepStamp(){
   const bring=F.mode==='bring'; F.sticker=F.sticker||'maki';
@@ -1510,20 +1559,24 @@ function stepStamp(){
     const body={kind:F.kind,item:F.id,option:F.option,mode:F.mode,amount:F.amount,name,message:$('s-msg').value.trim(),sticker:F.sticker,utr:$('s-utr')?$('s-utr').value.trim():'',showAmount:$('s-show')?$('s-show').checked:false,website:$('s-web').value};
     if(!C.apiUrl){ S.wall.unshift({...body, amount: body.showAmount?F.amount:null, verified:false}); return success(name,false); }
     const btn=$('send3'); btn.disabled=true; btn.textContent='Sending…'; $('err3').textContent='';
+    const same=()=>S.wall.filter(w=>w.name===name && w.kind===body.kind && w.item===body.item && w.message===body.message).length, had=same();
     try{
       const res=await post(body); if(res.state) applyLive(res.state);
       if(!res.ok){ btn.disabled=false; btn.textContent=bring?'Take it off the list':'Send';
         if(res.error==='taken'){ refresh(); return $('err3').textContent='Someone else has just said they\'ll bring this one. Could you pick something else?'; }
-        return $('err3').textContent='That didn\'t send. Please check your name and try again.'; }
-      success(name,res.converted);
-    }catch(err){ btn.disabled=false; btn.textContent='Try again'; $('err3').textContent='That didn\'t send, but your payment is fine. Please tap Try again.'; }
+        return $('err3').textContent='That didn\'t send. Please try again, or message us.'; }
+      clearPending(); success(name,res.converted);
+    }catch(err){
+      // the entry may have been saved even though the reply was lost: look before asking them to send it again
+      if(await fetchState() && same()>had){ clearPending(); return success(name,false); }
+      btn.disabled=false; btn.textContent='Try again'; $('err3').textContent='Your note didn\'t send. This doesn\'t affect your payment. Please tap Try again.'; }
   };
 }
 function success(name, converted){
   const bring=F&&F.mode==='bring', stk=STICKERS[(F&&F.sticker)||'heart'];
   const head = name ? 'Thank you, '+esc(first(name))+'!' : 'Thank you!';
   openSheet(`<div class="done">${stk}<h3 id="sheet-title" style="padding:0">${head}</h3>
-    <p class="sub" style="margin:0">${!C.apiUrl?'We\'ll spot your payment in our bank app. You\'re the best.':converted?'Someone covered that gift seconds before you, so your payment went to our first home instead. Thank you!':bring?'We\'ve taken it off the belt. Thank you!':'Thank you. We\'ll add a gold tick once we spot the payment.'}</p>
+    <p class="sub" style="margin:0">${!C.apiUrl?'We\'ll spot your payment in our bank app. You\'re the best.':converted?'Someone covered that gift just before you, so we\'ve put yours towards our first home instead.':bring?'We\'ve taken it off the list.':'Your note is on our wall. The total will update once we see the payment in our bank app.'}</p>
     <button class="pill" type="button" id="cls">Back to the registry</button></div>`);
   $('cls').onclick=()=>{ closeSheet(); if(C.apiUrl){ render(); setTimeout(()=>$('wall').scrollIntoView({behavior:RM?'auto':'smooth'}),50); } };
   confetti();
@@ -1606,7 +1659,7 @@ let taps=0, tapT=0;
 $('brand').addEventListener('click',e=>{ const now=Date.now(); taps = now-tapT<600 ? taps+1 : 1; tapT=now; if(taps>=5){ e.preventDefault(); taps=0; sushiRain(); } });
 
 render(); tick(); lastSig=sig(); sky(); route(true);
-if(C.apiUrl){ fetchState().then(ok=>ok?ok:new Promise(r=>setTimeout(r,2500)).then(fetchState)).then(()=>{ refresh(); if(location.hash.startsWith('#gift-')){ routed=''; route(); } }); setInterval(()=>{ if(!$('scrim').classList.contains('open')) fetchState().then(refresh); },60000); }
+if(C.apiUrl){ fetchState().then(ok=>ok?ok:new Promise(r=>setTimeout(r,2500)).then(fetchState)).then(()=>{ refresh(); if(location.hash.startsWith('#gift-')){ routed=''; route(); } askPending(); }); setInterval(()=>{ if(!$('scrim').classList.contains('open')) fetchState().then(refresh); },60000); }
 })();
 </script>
 </body>
