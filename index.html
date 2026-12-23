@@ -1545,8 +1545,7 @@ function stepStamp(){
       <div class="field"><label for="s-name">Your name</label><input id="s-name" autocomplete="name" maxlength="60" required placeholder="Your name"></div>
       <div class="field"><span>Pick a sticker</span><div class="stickers">${Object.keys(STICKERS).map(k=>`<button type="button" class="stk" data-stk="${k}" aria-pressed="${F.sticker===k}" aria-label="${k}">${STICKERS[k]}</button>`).join('')}</div></div>
       <div class="field"><label for="s-msg">A note for us (optional)</label><textarea id="s-msg" maxlength="280" placeholder="Wishes, advice, a memory of us…"></textarea></div>
-      ${bring?'':`<div class="field"><label for="s-utr">Last 4 digits of the UPI reference (optional, helps us find it)</label><input id="s-utr" inputmode="numeric" maxlength="12" placeholder="e.g. 4821"></div>
-      <label class="check"><input type="checkbox" id="s-show"> Show the amount with my note</label>`}
+      ${bring?'':`<label class="check"><input type="checkbox" id="s-show"> Show the amount with my note</label>`}
       <input type="text" id="s-web" name="website" tabindex="-1" autocomplete="off" class="sr" aria-hidden="true">
       <p class="err" id="err3"></p>
       <button class="pill" type="submit" id="send3" style="width:100%;justify-content:center;padding:14px">${bring?'Take it off the list':'Send'}</button>
@@ -1556,7 +1555,7 @@ function stepStamp(){
   $('f3').onsubmit=async e=>{
     e.preventDefault();
     const name=$('s-name').value.trim(); if(!name){ $('err3').textContent='Please add your name.'; return $('s-name').focus(); }
-    const body={kind:F.kind,item:F.id,option:F.option,mode:F.mode,amount:F.amount,name,message:$('s-msg').value.trim(),sticker:F.sticker,utr:$('s-utr')?$('s-utr').value.trim():'',showAmount:$('s-show')?$('s-show').checked:false,website:$('s-web').value};
+    const body={kind:F.kind,item:F.id,option:F.option,mode:F.mode,amount:F.amount,name,message:$('s-msg').value.trim(),sticker:F.sticker,showAmount:$('s-show')?$('s-show').checked:false,website:$('s-web').value};
     if(!C.apiUrl){ S.wall.unshift({...body, amount: body.showAmount?F.amount:null, verified:false}); return success(name,false); }
     const btn=$('send3'); btn.disabled=true; btn.textContent='Sending…'; $('err3').textContent='';
     const same=()=>S.wall.filter(w=>w.name===name && w.kind===body.kind && w.item===body.item && w.message===body.message).length, had=same();
