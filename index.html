@@ -636,11 +636,12 @@ footer .names{font-size:clamp(34px,6vw,60px);margin:0 0 12px;color:var(--ink)}
 .cg-bring:hover{color:var(--ink)}
 .cf-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:700px){.cf-grid{grid-template-columns:1fr}}
-.cf{position:relative;border:0;border-radius:24px;min-height:240px;padding:0;overflow:hidden;cursor:pointer;text-align:left;color:var(--ink);background:var(--img) center/cover,#1A1530;box-shadow:inset 0 0 0 1px var(--line);transition:transform .35s var(--ease),box-shadow .3s}
+.cf{position:relative;display:grid;border:0;border-radius:24px;min-height:240px;padding:0;overflow:hidden;cursor:pointer;text-align:left;color:var(--ink);background:var(--img) center/cover,#1A1530;box-shadow:inset 0 0 0 1px var(--line);transition:transform .35s var(--ease),box-shadow .3s}
 .cf.trip{background:radial-gradient(circle at 86% 16%,color-mix(in srgb,var(--a) 75%,transparent) 0 30px,transparent 31px),radial-gradient(circle at 72% 26%,color-mix(in srgb,var(--b) 70%,transparent) 0 18px,transparent 19px),linear-gradient(150deg,color-mix(in srgb,var(--a) 30%,#0B0912),#0B0912 60%,color-mix(in srgb,var(--b) 25%,#0B0912))}
 .cf:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 30px 60px -30px rgba(255,61,127,.6)}
-.cf-in{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:22px;background:linear-gradient(rgba(7,6,13,0) 20%,rgba(7,6,13,.75) 55%,rgba(7,6,13,.96))}
-.cf:not(.trip){background-position:center 20%}
+.cf-in{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:96px 22px 22px;min-width:0;background:linear-gradient(rgba(7,6,13,0),rgba(7,6,13,.72) 100px,rgba(7,6,13,.96))}
+.cf:not(.trip){background-position:center 45%}
+.cf-in small{text-shadow:0 1px 8px #000}
 .cf-in small{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .cf-in b{font-family:var(--display);font-size:clamp(22px,2.6vw,28px);letter-spacing:-.03em;line-height:1.15}
 .cf-in span{color:rgba(244,241,251,.8);font-size:15px}
@@ -888,7 +889,7 @@ function eventsHTML(){
 function fundProgress(f, cls){
   f=f||{raised:0,count:0,target:0}; const p=pct(f), n=f.count||0, w=f.raised>0?Math.max(1.5,p):0;
   const who = n ? ` from ${n} ${n===1?'person':'people'}` : '';
-  const pctTxt = f.raised>0 ? (p<1?'Under 1%':Math.round(p)+'%') : '0%';
+  const pctTxt = f.raised>0 ? (p<1?'Under 1%':Math.round(p)+'%') : f.pending ? '' : '0%';
   const wait = f.pending ? `${f.pending} ${f.pending===1?'contribution':'contributions'} being confirmed` : '';
   return `<div class="prog ${cls||''}"><div class="prog-top"><span>${f.raised>0?`<b>${rs(f.raised)}</b> raised so far${who}${wait?' · '+wait:''}`:wait||'Be the first to contribute'}</span><span class="num">${pctTxt}</span></div><div class="prog-bar"><i style="width:${w.toFixed(2)}%"></i></div></div>`;
 }
