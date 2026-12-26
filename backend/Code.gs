@@ -6,6 +6,7 @@
  */
 
 const WALL_LIMIT = 300;
+const NOTE_LIMIT = 1000; // longest note, in characters. The website reads this number from here.
 
 function doGet() {
   return json_(state_());
@@ -23,7 +24,10 @@ function doPost(e) {
     if (!name) return json_({ ok: false, error: 'name' });
 
     const isNote = b.kind === 'note';
-    if (isNote && !clean_(b.message, 280)) return json_({ ok: false, error: 'message' });
+    const message = note_(b.message);
+    if (isNote && !message) return json_({ ok: false, error: 'message' });
+    // Refuse a note that is too long, so it is never cut without the guest knowing
+    if (message.length > NOTE_LIMIT) return json_({ ok: false, error: 'long', noteLimit: NOTE_LIMIT });
     let kind = isNote ? 'note' : b.kind === 'gift' ? 'gift' : 'fund';
     let item = isNote ? '' : clean_(b.item, 60);
     const mode = ['upi', 'whole', 'chip', 'bring'].indexOf(b.mode) >= 0 ? b.mode : 'upi';
@@ -59,7 +63,7 @@ function doPost(e) {
     put('How', mode);
     put('Amount (₹)', amount);
     put('Show amount on site', !!b.showAmount);
-    put('Message', clean_(b.message, 280));
+    put('Message', safe_(message));
     put('Sticker', clean_(b.sticker, 20));
     put('UPI ref', clean_(b.utr, 20));
     put('Payment verified', false);
@@ -130,7 +134,7 @@ function state_() {
     };
   });
 
-  return { ok: true, funds: funds, gifts: gifts, events: events, wall: wall };
+  return { ok: true, noteLimit: NOTE_LIMIT, funds: funds, gifts: gifts, events: events, wall: wall };
 }
 
 /* ---------- Helpers ---------- */
@@ -159,9 +163,12 @@ function rows_(name) {
 function num_(v) { const n = Number(v); return isFinite(n) ? n : 0; }
 function slug_(s) { return String(s).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, ''); }
 function clean_(s, max) {
-  s = String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
-  return /^[=+\-@]/.test(s) ? "'" + s : s; // stop text from being read as a formula
+  return safe_(String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max));
 }
+function note_(s) { // keeps line breaks, never shortens
+  return String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
+function safe_(s) { return /^[=+\-@]/.test(s) ? "'" + s : s; } // stop text from being read as a formula
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }

@@ -522,7 +522,12 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 @media (prefers-reduced-motion:no-preference){.note.rv.in svg{animation:pop .8s var(--spring) both}@keyframes pop{from{transform:scale(.3) rotate(-25deg)}}}
 .note b{display:block;line-height:1.25;overflow-wrap:anywhere}
 .note small{color:var(--muted);font-size:13px;display:block}
-.note p{margin:6px 0 0;font-size:15px;overflow-wrap:anywhere}
+.note{grid-template-columns:52px minmax(0,1fr)}
+.note p{margin:6px 0 0;font-size:15px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.note p.clip,#notePreview p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
+.more-note{border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;padding:10px 12px 6px 0;min-height:40px;cursor:pointer}
+.left{font-size:12.5px;color:var(--muted);text-align:right}
+.left.over{color:#FF8A75;font-weight:600}
 .tick{color:var(--gold);font-family:var(--mono);font-size:11px;font-weight:600;margin-left:6px}
 .empty{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);border-radius:22px;padding:30px;text-align:center;color:var(--muted)}
 
@@ -787,9 +792,11 @@ const SHINE = '<span class="shine" aria-hidden="true"></span>';
 const S = { funds:{}, gifts:[], wall:[], live:false, loading:!!C.apiUrl, failed:false, renders:0 };
 Object.keys(C.funds).forEach(id=>{ S.funds[id] = { target:C.funds[id].target, raised:0, count:0, byOption:{} }; });
 S.gifts = C.gifts.map(g=>({ ...g, qty:g.qty||1, covered:0, remaining:g.price*(g.qty||1), givers:[] }));
+let noteLimit=280;
 function applyLive(d){
   if(!d || !d.ok) return;
   (d.funds||[]).forEach(f=>{ if(S.funds[f.id]) S.funds[f.id] = { target:f.target||C.funds[f.id].target, raised:f.raised||0, count:f.count||0, byOption:f.byOption||{} }; });
+  setNoteLimit(d.noteLimit);
   S.gifts = d.gifts||[]; S.wall = d.wall||[]; S.live = true;
   if(Array.isArray(d.events) && d.events.length) C.events = d.events.filter(e=>e && e.name && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
 }
@@ -1107,13 +1114,13 @@ function render(){
       <div>
         <div class="field"><label for="n-name">Your name</label><input id="n-name" autocomplete="name" maxlength="60" placeholder="Your name" value="${esc(NOTE.name)}"></div>
         <div class="field"><span>Pick a sticker</span><div class="stickers">${Object.keys(STICKERS).map(k=>`<button type="button" class="stk" data-nstk="${k}" aria-pressed="${NOTE.sticker===k}" aria-label="${k}">${STICKERS[k]}</button>`).join('')}</div></div>
-        <div class="field"><label for="n-msg">Your note</label><textarea id="n-msg" maxlength="280" placeholder="Wishes, advice, a memory of us…">${esc(NOTE.msg)}</textarea></div>
+        <div class="field"><label for="n-msg">Your note</label><textarea id="n-msg" aria-describedby="n-left" placeholder="Wishes, advice, a memory of us…">${esc(NOTE.msg)}</textarea><small class="left" id="n-left"></small></div>
         <input type="text" id="n-web" tabindex="-1" autocomplete="off" class="sr" aria-hidden="true">
         <p class="err" id="nerr"></p>
         <div class="row"><button class="pill" type="submit" id="nsend">Put it on the wall</button><button class="pill ghost" type="button" data-chooser>Send a gift too</button></div>
       </div>
     </form>
-    ${S.wall.length ? `<div class="wall">${S.wall.map((w,wi)=>`<div class="note rv${wi===0&&NOTE.fresh?' fresh':''}">${STICKERS[w.sticker]||STICKERS.heart}<div><b>${esc(w.name)}</b>${w.kind==='note'?'':`<small>${esc(itemLabel(w))}${w.mode==='bring'?' · bringing it':''}${w.amount?' · '+rs(w.amount):''}</small>`}${w.message?`<p>${esc(w.message)}</p>`:''}</div></div>`).join('')}</div>`
+    ${S.wall.length ? `<div class="wall">${S.wall.map((w,wi)=>`<div class="note rv${wi===0&&NOTE.fresh?' fresh':''}">${STICKERS[w.sticker]||STICKERS.heart}<div><b>${esc(w.name)}</b>${w.kind==='note'?'':`<small>${esc(itemLabel(w))}${w.mode==='bring'?' · bringing it':''}${w.amount?' · '+rs(w.amount):''}</small>`}${w.message?`<p${w.message.length>LONG_NOTE||w.message.split('\n').length>8?' class="clip"':''}>${esc(w.message)}</p>${w.message.length>LONG_NOTE||w.message.split('\n').length>8?'<button class="more-note" type="button" aria-expanded="false">Read more</button>':''}`:''}</div></div>`).join('')}</div>`
       : `<div class="empty rv">${S.loading?'Loading notes…':'No notes yet. Yours could be the first.'}</div>`}
   </div></section>
 
@@ -1268,23 +1275,30 @@ function setupGallery(){
 document.addEventListener('visibilitychange',galTick);
 
 /* ---------- Guestbook note ---------- */
+/* The script says how long a note may be. One that doesn't say is an older one that cuts notes at 280, so never allow more than that with it. */
+const LONG_NOTE=360;
+const tooLong = t => `Your note is ${t.length-noteLimit} ${t.length-noteLimit===1?'character':'characters'} too long. Please shorten it a little.`;
+function setNoteLimit(n){ noteLimit=n>0?n:280; noteCounters(); }
+function noteCounters(){ [['n-msg','n-left'],['s-msg','s-left']].forEach(([a,b])=>{ const t=$(a), o=$(b); if(!t||!o) return; const left=noteLimit-t.value.trim().length; o.textContent=left<0?`${-left} over the limit`:`${left} characters left`; o.classList.toggle('over',left<0); }); }
 const NOTE={name:'',msg:'',sticker:'maki',fresh:false};
 function setupNote(){
   const f=$('noteForm'); if(!f) return;
   const pv=()=>{ const p=$('notePreview'); if(!p) return; p.innerHTML=`${STICKERS[NOTE.sticker]||STICKERS.maki}<div><b>${esc(NOTE.name||'Your name')}</b><p>${esc(NOTE.msg||'Your note will look like this.')}</p></div>`; };
   $('n-name').oninput=e=>{ NOTE.name=e.target.value; pv(); };
-  $('n-msg').oninput=e=>{ NOTE.msg=e.target.value; pv(); };
+  $('n-msg').oninput=e=>{ NOTE.msg=e.target.value; pv(); noteCounters(); }; noteCounters();
   f.querySelectorAll('[data-nstk]').forEach(b=>b.onclick=()=>{ NOTE.sticker=b.dataset.nstk; f.querySelectorAll('[data-nstk]').forEach(x=>x.setAttribute('aria-pressed',x===b)); pv(); });
   f.onsubmit=async e=>{
     e.preventDefault(); const name=NOTE.name.trim(), message=NOTE.msg.trim(), err=$('nerr');
     if(!name){ err.textContent='Please add your name.'; return $('n-name').focus(); }
     if(!message){ err.textContent='Please write a few words.'; return $('n-msg').focus(); }
+    if(message.length>noteLimit){ err.textContent=tooLong(message); return $('n-msg').focus(); }
     const body={kind:'note',name,message,sticker:NOTE.sticker,website:$('n-web').value};
     const done=()=>{ NOTE.name=''; NOTE.msg=''; NOTE.fresh=true; render(); setTimeout(()=>{ NOTE.fresh=false; },3000); const w=document.querySelector('.wall'); if(w) w.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}); toast('Thank you, '+first(name)+'! Your note is on the wall.'); confetti(); };
     if(!C.apiUrl){ S.wall.unshift({name,message,sticker:NOTE.sticker,kind:'note'}); return done(); }
     const btn=$('nsend'); btn.disabled=true; btn.textContent='Sending…'; err.textContent='';
     try{ const res=await post(body); if(res.state) applyLive(res.state);
-      if(!res.ok){ btn.disabled=false; btn.textContent='Put it on the wall'; err.textContent='That didn\'t send. Please try again in a moment.'; return; }
+      if(res.noteLimit) setNoteLimit(res.noteLimit);
+      if(!res.ok){ btn.disabled=false; btn.textContent='Put it on the wall'; err.textContent=res.error==='long'?tooLong(message):'That didn\'t send. Please try again in a moment.'; return; }
       lastSig=sig(); done();
     }catch(x){ btn.disabled=false; btn.textContent='Try again'; err.textContent='That didn\'t send. Please check your connection and try again.'; }
   };
@@ -1508,7 +1522,7 @@ function stepStamp(){
     <form id="f3" novalidate>
       <div class="field"><label for="s-name">Your name</label><input id="s-name" autocomplete="name" maxlength="60" required placeholder="Your name"></div>
       <div class="field"><span>Pick a sticker</span><div class="stickers">${Object.keys(STICKERS).map(k=>`<button type="button" class="stk" data-stk="${k}" aria-pressed="${F.sticker===k}" aria-label="${k}">${STICKERS[k]}</button>`).join('')}</div></div>
-      <div class="field"><label for="s-msg">A note for us (optional)</label><textarea id="s-msg" maxlength="280" placeholder="Wishes, advice, a memory of us…"></textarea></div>
+      <div class="field"><label for="s-msg">A note for us (optional)</label><textarea id="s-msg" aria-describedby="s-left" placeholder="Wishes, advice, a memory of us…"></textarea><small class="left" id="s-left"></small></div>
       ${bring?'':`<label class="check"><input type="checkbox" id="s-show"> Show the amount with my note</label>`}
       <input type="text" id="s-web" name="website" tabindex="-1" autocomplete="off" class="sr" aria-hidden="true">
       <p class="err" id="err3"></p>
@@ -1516,16 +1530,19 @@ function stepStamp(){
     </form>`);
   const sh=$('sheet');
   sh.querySelectorAll('.stk').forEach(b=>b.onclick=()=>{ F.sticker=b.dataset.stk; sh.querySelectorAll('.stk').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+  $('s-msg').oninput=noteCounters; noteCounters();
   $('f3').onsubmit=async e=>{
     e.preventDefault();
     const name=$('s-name').value.trim(); if(!name){ $('err3').textContent='Please add your name.'; return $('s-name').focus(); }
     const body={kind:F.kind,item:F.id,option:F.option,mode:F.mode,amount:F.amount,name,message:$('s-msg').value.trim(),sticker:F.sticker,showAmount:$('s-show')?$('s-show').checked:false,website:$('s-web').value};
     if(!C.apiUrl){ S.wall.unshift({...body, amount: body.showAmount?F.amount:null, verified:false}); return success(name,false); }
+    if(body.message.length>noteLimit){ $('err3').textContent=tooLong(body.message); return $('s-msg').focus(); }
     const btn=$('send3'); btn.disabled=true; btn.textContent='Sending…'; $('err3').textContent='';
-    const same=()=>S.wall.filter(w=>w.name===name && w.kind===body.kind && w.item===body.item && w.message===body.message).length, had=same();
+    const flat=t=>String(t).replace(/\s+/g,' ').trim(), same=()=>S.wall.filter(w=>w.name===name && w.kind===body.kind && w.item===body.item && flat(w.message)===flat(body.message)).length, had=same();
     try{
       const res=await post(body); if(res.state) applyLive(res.state);
       if(!res.ok){ btn.disabled=false; btn.textContent=bring?'Take it off the list':'Send';
+        if(res.error==='long'){ if(res.noteLimit) setNoteLimit(res.noteLimit); return $('err3').textContent=tooLong(body.message); }
         if(res.error==='taken'){ refresh(); return $('err3').textContent='Someone else has just said they\'ll bring this one. Could you pick something else?'; }
         return $('err3').textContent='That didn\'t send. Please try again, or message us.'; }
       clearPending(); success(name,res.converted);
@@ -1549,6 +1566,7 @@ const LOADED_AT=Date.now();
 function refresh(){ const ae=document.activeElement; if(ae && ae.closest && ae.closest('#noteForm')) return; const s=sig(); if(s!==lastSig){ lastSig=s; const y=window.scrollY; render(); const anchor=routed&&Date.now()-LOADED_AT<8000&&!$('scrim').classList.contains('open')?$(routed):null; if(anchor) anchor.scrollIntoView({behavior:'instant',block:'start'}); else window.scrollTo({top:y,behavior:'instant'}); redrawChooser(); if($('amtPreview') && amtUpdate) amtUpdate(); } }
 
 document.addEventListener('click',e=>{
+  const mn=e.target.closest('.more-note'); if(mn){ const p=mn.previousElementSibling, open=p.classList.toggle('clip')===false; mn.textContent=open?'Show less':'Read more'; mn.setAttribute('aria-expanded',open); if(!open) mn.closest('.note').scrollIntoView({block:'nearest',behavior:'instant'}); return; }
   const ch=e.target.closest('[data-chooser]'); if(ch){ openChooser(); return; }
   const cp=e.target.closest('[data-copy]'); if(cp){ copy(cp.dataset.copy,'Link copied. Paste it anywhere.'); burst(e.clientX,e.clientY,26); return; }
   const go=e.target.closest('[data-go]'); if(go){ $(go.dataset.go).scrollIntoView({behavior:RM?'auto':'smooth'}); return; }
