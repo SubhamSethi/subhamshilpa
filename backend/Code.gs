@@ -66,7 +66,7 @@ function doPost(e) {
     put('Message', safe_(message));
     put('Sticker', clean_(b.sticker, 20));
     put('UPI ref', clean_(b.utr, 20));
-    put('Payment verified', false);
+    put('Payment verified', isNote ? '' : true); // every payment counts as verified unless you hide the row
     put('Hide from site', false);
     // Write under the last real entry (not appendRow: empty tick boxes count as content and push rows to the bottom).
     const keyCol = (h['Received at'] !== undefined ? h['Received at'] : 0) + 1;
@@ -77,6 +77,7 @@ function doPost(e) {
     if (target > wall.getMaxRows()) wall.insertRowsAfter(wall.getMaxRows(), 200);
     wall.getRange(target, 1, 1, row.length).setValues([row]);
     ['Show amount on site', 'Payment verified', 'Hide from site'].forEach(function (k) {
+      if (isNote && k === 'Payment verified') return; // a plain note has no payment
       if (h[k] !== undefined) wall.getRange(target, h[k] + 1).insertCheckboxes();
     });
     SpreadsheetApp.flush();
