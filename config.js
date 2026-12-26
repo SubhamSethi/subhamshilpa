@@ -128,6 +128,27 @@ window.REGISTRY = {
     ["Can I just give an envelope at the wedding?", "Of course. Your blessings matter most to us, however you'd like to give them."]
   ],
 
+  // Little jokes shown only to the guest who picks that gift or amount. Gift lines go by Gift ID.
+  // A typed amount uses the nearest line below it; under the first amount there is none.
+  quips: {
+    gifts: {
+      "microwave": "Midnight dal is now sponsored by you.",
+      "sofa-bed": "You've just booked your own room. Checkout is at 11.",
+      "tv-backlight": "Our Netflix now has better lighting than our wedding photos.",
+      "marshall-speaker": "The neighbours would like your phone number.",
+      "dining-table": "We promise to eat on it at least twice.",
+      "ikea-cabinet": "Assembly is included, right? See you Sunday."
+    },
+    amounts: [
+      [501, "The extra ₹1 is doing all the heavy lifting. We love it."],
+      [1101, "Shagun level: favourite cousin."],
+      [2101, 'You may now skip one aunty\'s "when are you getting married?"'],
+      [5101, "Front row at the Sangeet. Dancing is compulsory."],
+      [11000, "We're naming a houseplant after you."],
+      [21000, "Please confirm you meant to type that. Too late, we love you."]
+    ]
+  },
+
   gifts: [
     { id: "microwave", name: "Microwave", price: 15000, qty: 1, note: "For reheating dal at midnight and pretending we bake." },
     { id: "sofa-bed", name: "Sofa cum bed", price: 35000, qty: 1, note: "Couch by day, guest room by night. Your future crash pad." },
